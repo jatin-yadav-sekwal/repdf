@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#FFFBFF</color>
+    <color name="ic_launcher_background">#FFE4DE</color>
+
+    <!-- Read by androidx.pdf's fast scroller, which draws its page label with a Material
+         colour attribute. The app theme is a framework theme, so the attribute is defined
+         explicitly here instead of relying on a Material Components parent. -->
+    <color name="repdf_on_surface">#1B1C1E</color>
+
+    <!-- Scroll affordances: the thumb is baked semi-transparent, the viewer fades it in. -->
+    <color name="repdf_scroll_thumb">#66464A4E</color>
+    <color name="repdf_scroll_pill">#F1EFEC</color>
+</resources>

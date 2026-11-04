@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="repdf_on_surface">#E5E2E0</color>
+    <color name="repdf_scroll_thumb">#66C8C7C5</color>
+    <color name="repdf_scroll_pill">#232427</color>
+</resources>

@@ -1,0 +1,26 @@
+# Gradle / build output
+.gradle/
+build/
+app/build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+*.hprof
+
+# Local machine config
+local.properties
+keystore.properties
+
+# Signing material must never be committed
+*.jks
+*.keystore
+
+# Built artifacts live in dist/ and in "repdf archive/", not in history
+dist/
+repdf archive/*.apk
+repdf archive/*.zip

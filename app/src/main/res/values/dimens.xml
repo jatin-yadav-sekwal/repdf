@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Overrides for androidx.pdf's fast scroller. Resource merging gives the app priority over
+      the library, so these names replace the stock spacing: the page bubble sits next to the
+      thumb instead of 42dp in from the edge, and the text inside it is tighter.
+
+      The reader draws the document inside a 16dp rounded window, so the thumb is pulled in from
+      the right edge and given top/bottom margins: without them the corner arcs would clip it and
+      the bubble would sit on the border.
+    -->
+    <dimen name="page_indicator_right_margin">16dp</dimen>
+    <dimen name="page_indicator_text_offset">10dp</dimen>
+    <dimen name="page_indicator_text_size">12sp</dimen>
+    <dimen name="scroll_thumb_margin_end">6dp</dimen>
+    <dimen name="scroller_top_margin">12dp</dimen>
+    <dimen name="scroller_bottom_margin">12dp</dimen>
+</resources>

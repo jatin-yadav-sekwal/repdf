@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Overrides androidx.pdf's fast-scroller thumb.
+
+  The stock one is a 40dp-wide grip with a drag handle in the middle, which reads like a
+  slider floating over the page. This is a slim scrollbar instead: 4dp wide, rounded, and
+  semi-transparent so it sits behind the text it passes.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size android:width="4dp" android:height="48dp" />
+    <corners android:radius="2dp" />
+    <solid android:color="@color/repdf_scroll_thumb" />
+</shape>

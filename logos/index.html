@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RePDF — identity</title>
+<style>
+  :root { --bg:#F2EEE7; --card:#fff; --text:#16202B; --muted:#5B6875; --line:rgba(22,32,43,.12); }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:46px 38px 64px; background:var(--bg); color:var(--text);
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing:antialiased; }
+  header { max-width:1080px; margin:0 auto 30px; }
+  h1 { font-size:13px; letter-spacing:.2em; text-transform:uppercase; font-weight:600; margin:0 0 10px; }
+  header p { margin:0; max-width:66ch; color:var(--muted); font-size:15px; line-height:1.6; }
+  .grid { max-width:1080px; margin:0 auto; display:grid; gap:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  .art { padding:30px 28px; }
+  .art.light { background:#fff; }
+  .art.dark { background:#16202B; }
+  .art img { width:100%; height:auto; display:block; }
+  .meta { padding:16px 24px 20px; border-top:1px solid var(--line); font-size:14px; color:var(--muted); }
+  .meta b { color:var(--text); font-weight:600; }
+  .band { max-width:1080px; margin:22px auto 0; background:var(--card); border:1px solid var(--line);
+           border-radius:18px; padding:24px 28px; display:flex; gap:26px; align-items:center; flex-wrap:wrap; }
+  .band h3 { margin:0; font-size:12.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:600;
+              width:100%; }
+  .icon img { width:128px; height:128px; border-radius:29px; display:block;
+               box-shadow:0 14px 30px rgba(22,32,43,.16); }
+  .note { max-width:44ch; color:var(--muted); font-size:13.5px; line-height:1.55; }
+  .favrow { display:flex; align-items:center; gap:12px; }
+  .fav { display:inline-flex; padding:5px; background:#fff; border:1px solid var(--line);
+          border-radius:8px; line-height:0; }
+  .alts { display:flex; gap:22px; flex-wrap:wrap; width:100%; }
+  .alt { flex:1 1 320px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .alt img { width:100%; height:auto; display:block; }
+  .alt span { display:block; margin-top:10px; font-size:12.5px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>RePDF · identity</h1>
+  <p>Concept B, coral. A file you can open with PDF sitting in a solid label — the band still reads as
+     "document" at 16 px, where the letters have already blurred. The wordmark splits at the seam in the
+     name: <b>Re</b> in coral, <b>PDF</b> in ink.</p>
+</header>
+<div class="grid">
+  <section class="card">
+    <div class="art light"><img src="repdf-logo.svg" alt=""></div>
+    <div class="art dark"><img src="repdf-logo-dark.svg" alt=""></div>
+    <div class="meta"><b>Primary lockup</b> — horizontal, light and dark. Tagline optional.</div>
+  </section>
+</div>
+
+<div class="band">
+  <h3>App icon</h3>
+  <div class="icon"><img src="repdf-icon.svg" alt=""></div>
+  <div class="note">White file on a soft coral field so the label still has contrast against the tile.
+    The launcher version in the app is the same geometry as a vector, plus a monochrome layer for
+    themed icons.</div>
+</div>
+
+<div class="band">
+  <h3>Small sizes</h3>
+  <div class="favrow"><span class="fav"><img src="repdf-mark.svg" style="width:16px;height:16px" alt=""></span><span class="fav"><img src="repdf-mark.svg" style="width:20px;height:20px" alt=""></span><span class="fav"><img src="repdf-mark.svg" style="width:24px;height:24px" alt=""></span><span class="fav"><img src="repdf-mark.svg" style="width:32px;height:32px" alt=""></span><span class="fav"><img src="repdf-mark.svg" style="width:48px;height:48px" alt=""></span></div>
+  <div class="note">16, 20, 24, 32, 48 px. The band is what survives; the letters are a bonus.</div>
+</div>
+
+<div class="band">
+  <h3>Not chosen</h3>
+  <div class="alts">
+    <div class="alt"><img src="repdf-alt-a-engraved.svg" alt=""><span>A — PDF engraved into the page</span></div>
+    <div class="alt"><img src="repdf-alt-c-stack.svg" alt=""><span>C — stack of files</span></div>
+  </div>
+</div>
+</body>
+</html>

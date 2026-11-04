@@ -4,8 +4,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
-import com.pdfshelf.scan.MediaStoreScanner
-import com.pdfshelf.scan.StorageAccess
+import com.pdfshelf.scan.DocumentAccess
+import com.pdfshelf.scan.SafScanner
 import com.pdfshelf.util.thumbnailKey
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -15,10 +15,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 sealed interface SyncOutcome {
-    /** All-files access was revoked or never granted. */
+    /** The user has not granted any folder yet, so there is nothing to index. */
     data object NoAccess : SyncOutcome
 
-    /** MediaStore generation matched the last sync, so nothing was touched. */
+    /** Last sync is recent enough; nothing was touched. */
     data object UpToDate : SyncOutcome
 
     data class Synced(val added: Int, val total: Int) : SyncOutcome
@@ -34,7 +34,7 @@ class PdfRepository(
     private val context: Context,
     private val dao: PdfDao,
     private val prefs: LibraryPrefs,
-    private val scanner: MediaStoreScanner,
+    private val scanner: SafScanner,
     private val database: PdfDatabase,
 ) {
 
@@ -62,15 +62,16 @@ class PdfRepository(
      * @param force skip the generation check (pull-to-refresh / refresh menu item).
      */
     suspend fun refresh(force: Boolean = false): SyncOutcome = withContext(Dispatchers.IO) {
-        if (!StorageAccess.hasAccess(context)) return@withContext SyncOutcome.NoAccess
+        if (!DocumentAccess.hasFolders(context)) {
+            // Rows indexed through the removed all-files permission point at files this
+            // build can no longer read. Retire them instead of showing dead entries.
+            retireLegacyRows()
+            return@withContext SyncOutcome.NoAccess
+        }
 
         syncMutex.withLock {
-            val generation = scanner.generation()
-            val lastGeneration = prefs.mediaGeneration()
-            if (!force &&
-                generation != 0L &&
-                generation == lastGeneration &&
-                dao.activeCount() > 0
+            if (!force && dao.activeCount() > 0 &&
+                System.currentTimeMillis() - prefs.lastSyncAt() < REINDEX_COOLDOWN_MS
             ) {
                 return@withLock SyncOutcome.UpToDate
             }
@@ -89,7 +90,7 @@ class PdfRepository(
                         merged += PdfEntity(
                             uri = row.uri,
                             path = row.path,
-                            sourceId = SOURCE_MEDIA,
+                            sourceId = SOURCE_TREE,
                             displayName = row.displayName,
                             folderHint = row.folderHint,
                             sizeBytes = row.sizeBytes,
@@ -123,14 +124,14 @@ class PdfRepository(
                 val present = scanned.mapTo(HashSet(scanned.size)) { it.uri }
                 val vanished = existing.values
                     .asSequence()
-                    .filter { it.sourceId == SOURCE_MEDIA && !it.isDeleted && it.uri !in present }
+                    .filter { it.sourceId == SOURCE_TREE && !it.isDeleted && it.uri !in present }
                     .map { it.uri }
                     .toList()
                 // Chunked so we never exceed SQLite's bind-variable limit.
                 vanished.chunked(400).forEach { dao.tombstone(it) }
             }
 
-            if (generation != 0L) prefs.setMediaGeneration(generation)
+            prefs.markSynced()
             SyncOutcome.Synced(added = added, total = scanned.size)
         }
     }
@@ -146,8 +147,8 @@ class PdfRepository(
     /**
      * Removes documents from the device *and* from the shelf.
      *
-     * MediaStore owns the row, so it is asked first; if it refuses (a stale row, or a file
-     * the provider no longer knows) the file itself is unlinked. Either way the row is
+     * The document provider owns the row, so it is asked first; if it refuses (a read-only or
+     * stale grant) the file itself is unlinked when a local path is known. Either way the row is
      * tombstoned immediately, so the grid does not wait for the observer round-trip.
      */
     suspend fun delete(uris: Collection<String>): DeleteResult = withContext(Dispatchers.IO) {
@@ -185,6 +186,14 @@ class PdfRepository(
     }
 
     /**
+     * The all-files permission is gone, so anything it indexed is unreadable. Tombstoning
+     * keeps the library honest: no row that cannot be opened, no crash on tap.
+     */
+    private suspend fun retireLegacyRows() {
+        runCatching { dao.tombstoneSource(SOURCE_LEGACY_MEDIA) }
+    }
+
+    /**
      * A document was edited, renamed in place or replaced: its cached cover no longer
      * matches. Dropping the pointer makes the grid render a fresh one.
      */
@@ -219,7 +228,7 @@ class PdfRepository(
         val entity = PdfEntity(
             uri = uri,
             path = null,
-            sourceId = SOURCE_SAF,
+            sourceId = SOURCE_DOCUMENT,
             displayName = displayName,
             folderHint = folderHint,
             sizeBytes = sizeBytes,
@@ -232,7 +241,16 @@ class PdfRepository(
     }
 
     companion object {
-        const val SOURCE_MEDIA = "media"
-        const val SOURCE_SAF = "saf"
+        /** A row discovered inside a folder the user granted. */
+        const val SOURCE_TREE = "tree"
+
+        /** A single document handed over by another app or picked in the file picker. */
+        const val SOURCE_DOCUMENT = "saf"
+
+        /** Written by the removed all-files indexer; only referenced when retiring rows. */
+        const val SOURCE_LEGACY_MEDIA = "media"
+
+        /** Cheap guard so a resume does not re-walk a large folder tree. */
+        private const val REINDEX_COOLDOWN_MS = 20_000L
     }
 }

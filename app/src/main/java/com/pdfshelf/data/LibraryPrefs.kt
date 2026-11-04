@@ -21,7 +21,6 @@ class LibraryPrefs(private val context: Context) {
     private object Keys {
         val SORT = stringPreferencesKey("sort_key")
         val VIEW = stringPreferencesKey("view_mode")
-        val GENERATION = longPreferencesKey("media_generation")
         val LAST_SYNC = longPreferencesKey("last_sync_at")
     }
 
@@ -44,14 +43,11 @@ class LibraryPrefs(private val context: Context) {
         context.dataStore.edit { it[Keys.VIEW] = mode.name }
     }
 
-    /** Last MediaStore generation we successfully indexed. */
-    suspend fun mediaGeneration(): Long? =
-        context.dataStore.data.map { it[Keys.GENERATION] }.first()
+    /** When the granted folders were last walked, in millis. */
+    suspend fun lastSyncAt(): Long =
+        context.dataStore.data.map { it[Keys.LAST_SYNC] ?: 0L }.first()
 
-    suspend fun setMediaGeneration(generation: Long) {
-        context.dataStore.edit {
-            it[Keys.GENERATION] = generation
-            it[Keys.LAST_SYNC] = System.currentTimeMillis()
-        }
+    suspend fun markSynced() {
+        context.dataStore.edit { it[Keys.LAST_SYNC] = System.currentTimeMillis() }
     }
 }

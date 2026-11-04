@@ -4,11 +4,18 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!--
+      Adaptive icons are drawn on a 108dp canvas, but launchers only guarantee a
+      66dp circle in the middle stays visible (the rest is mask + safe-area bleed).
+      The artwork below is 136x164 units, so it is scaled to 43.2 x 52.0 dp — 79%
+      of that safe circle — which keeps the glyph clear of every mask shape:
+      circle, squircle, rounded square, teardrop. Centred exactly on 54,54.
+    -->
     <group
-        android:translateX="2.824"
-        android:translateY="2.824"
-        android:scaleX="0.42647"
-        android:scaleY="0.42647">
+        android:translateX="15.951"
+        android:translateY="15.951"
+        android:scaleX="0.317073"
+        android:scaleY="0.317073">
         <path
             android:fillColor="#FFFFFF"
             android:pathData="M52 54 A16 16 0 0 1 68 38 H144 L188 82 V186 A16 16 0 0 1 172 202 H68 A16 16 0 0 1 52 186 Z" />

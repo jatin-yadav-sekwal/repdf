@@ -4,11 +4,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Same 43.2 x 52.0 dp framing as the colour foreground, so themed icons line up. -->
     <group
-        android:translateX="2.824"
-        android:translateY="2.824"
-        android:scaleX="0.42647"
-        android:scaleY="0.42647">
+        android:translateX="15.951"
+        android:translateY="15.951"
+        android:scaleX="0.317073"
+        android:scaleY="0.317073">
         <path
             android:fillColor="#FFFFFF"
             android:fillType="evenOdd"

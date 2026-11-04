@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * One row per PDF on the device. [uri] is the identity because both MediaStore rows and
+ * One row per PDF in the library. [uri] is the identity because both SAF tree documents and
  * file-based rows are stable by URI, and it lets [androidx.room.Upsert] preserve the
  * favourite / thumbnail / page-count columns when a re-scan touches the row.
  */

@@ -9,8 +9,7 @@ import com.pdfshelf.data.PdfEntity
 import com.pdfshelf.data.SortKey
 import com.pdfshelf.data.SyncOutcome
 import com.pdfshelf.data.ViewMode
-import com.pdfshelf.scan.StorageAccess
-import com.pdfshelf.scan.mediaStoreChanges
+import com.pdfshelf.scan.DocumentAccess
 import com.pdfshelf.util.formatCount
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -51,7 +50,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             .flatMapLatest { (sort, term, dir) -> repository.library(sort, term, dir) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val _accessGranted = MutableStateFlow(StorageAccess.hasAccess(application))
+    private val _accessGranted = MutableStateFlow(DocumentAccess.hasFolders(application))
     val accessGranted: StateFlow<Boolean> = _accessGranted.asStateFlow()
 
     private val _syncing = MutableStateFlow(false)
@@ -61,12 +60,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     val notice: StateFlow<String?> = _notice.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            // Live updates while the app is open. Downloads emit bursts of callbacks.
-            mediaStoreChanges(getApplication())
-                .debounce(700)
-                .collect { refresh(force = false, announce = true) }
-        }
         viewModelScope.launch {
             // A folder filter that no longer exists would show an empty shelf forever.
             folders.collect { known ->
@@ -79,7 +72,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun refresh(force: Boolean = false, announce: Boolean = true) {
         viewModelScope.launch {
-            _accessGranted.value = StorageAccess.hasAccess(getApplication())
+            _accessGranted.value = DocumentAccess.hasFolders(getApplication())
             if (!_accessGranted.value) return@launch
 
             _syncing.value = true

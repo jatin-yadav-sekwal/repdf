@@ -320,7 +320,7 @@ fun LibraryScreen(
                     )
                 }
 
-                if (selected.isEmpty() && folders.size > 1) {
+                if (selected.isEmpty() && folders.isNotEmpty()) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -337,6 +337,13 @@ fun LibraryScreen(
                                 label = name,
                                 selected = folder == name,
                                 onClick = { viewModel.setFolderFilter(name) },
+                            )
+                        }
+                        item {
+                            FolderChip(
+                                label = "+ Add folder",
+                                selected = false,
+                                onClick = onRequestAccess,
                             )
                         }
                     }
@@ -357,10 +364,10 @@ fun LibraryScreen(
                 ),
         ) {
             when {
-                !accessGranted -> InfoPanel(
-                    title = "Index your PDFs",
-                    body = "Grant full device access to automatically discover and organize PDFs across all storage, or open individual files directly.",
-                    actionLabel = "Grant full access",
+                !accessGranted && items.isEmpty() -> InfoPanel(
+                    title = "Add a folder",
+                    body = "Choose the folder your PDFs live in — Download, Documents, or anywhere else. The app only ever reads the folders you pick.",
+                    actionLabel = "Choose folder",
                     onAction = onRequestAccess,
                     secondaryActionLabel = "Open a PDF directly",
                     onSecondaryAction = onOpenDocument,
@@ -384,16 +391,16 @@ fun LibraryScreen(
                 )
 
                 items.isEmpty() -> InfoPanel(
-                    title = if (syncing) "Looking for PDFs…" else "No PDFs yet",
+                    title = if (syncing) "Looking for PDFs…" else "No PDFs in this folder",
                     body = if (syncing) {
-                        "Indexing your storage for documents."
+                        "Reading the folders you chose."
                     } else {
-                        "PDFs in Download, Documents, and shared folders will appear here automatically."
+                        "Nothing here yet. Add another folder, or open a single PDF."
                     },
-                    actionLabel = if (syncing) null else "Open a PDF",
-                    onAction = if (syncing) null else onOpenDocument,
-                    secondaryActionLabel = if (syncing) null else "Scan device",
-                    onSecondaryAction = if (syncing) null else ({ viewModel.refresh(force = true) }),
+                    actionLabel = if (syncing) null else "Add folder",
+                    onAction = if (syncing) null else onRequestAccess,
+                    secondaryActionLabel = if (syncing) null else "Open a PDF",
+                    onSecondaryAction = if (syncing) null else onOpenDocument,
                     busy = syncing,
                     modifier = Modifier.align(Alignment.Center),
                 )

@@ -5,7 +5,7 @@ import com.pdfshelf.data.LibraryPrefs
 import com.pdfshelf.data.PdfDao
 import com.pdfshelf.data.PdfDatabase
 import com.pdfshelf.data.PdfRepository
-import com.pdfshelf.scan.MediaStoreScanner
+import com.pdfshelf.scan.SafScanner
 import com.pdfshelf.thumbs.ThumbnailStore
 
 /**
@@ -36,7 +36,7 @@ object Graph {
             context = appContext,
             dao = dao,
             prefs = prefs,
-            scanner = MediaStoreScanner(appContext),
+            scanner = SafScanner(appContext),
             database = database,
         )
         initialized = true

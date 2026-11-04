@@ -29,6 +29,9 @@ interface PdfDao {
     @Query("UPDATE pdfs SET isDeleted = 1 WHERE uri IN (:uris)")
     suspend fun tombstone(uris: List<String>)
 
+    @Query("UPDATE pdfs SET isDeleted = 1 WHERE sourceId = :source")
+    suspend fun tombstoneSource(source: String)
+
     @Query("UPDATE pdfs SET thumbPath = :thumbPath, pageCount = :pageCount WHERE uri = :uri")
     suspend fun setThumbnail(uri: String, thumbPath: String, pageCount: Int)
 

@@ -15,7 +15,7 @@ class PdfShelfApp : Application() {
         if (!isMainProcess()) return
 
         Graph.init(this)
-        // Cheap: the worker exits in milliseconds when MediaStore's generation is unchanged.
+        // Cheap: the worker exits in milliseconds when the cooldown has not elapsed.
         SyncScheduler.schedulePeriodic(this)
     }
 

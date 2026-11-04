@@ -1,6 +1,5 @@
 package com.pdfshelf.ui
 
-import android.Manifest
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -17,7 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pdfshelf.scan.StorageAccess
+import com.pdfshelf.scan.DocumentAccess
 
 @Composable
 fun PdfShelfRoot(
@@ -30,10 +29,14 @@ fun PdfShelfRoot(
     var openUri by rememberSaveable { mutableStateOf<String?>(null) }
     var openTitle by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) {
-        viewModel.refresh(force = true)
+    // The Play-compliant way to read folders: the user picks one, we keep the grant.
+    val folderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            DocumentAccess.add(context, uri)
+            viewModel.refresh(force = true)
+        }
     }
 
     val openDocumentLauncher = rememberLauncherForActivityResult(
@@ -53,7 +56,7 @@ fun PdfShelfRoot(
         }
     }
 
-    // Returning from the "All files access" settings screen has to re-check permissions.
+    // A folder grant can be revoked in system settings while we are backgrounded.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refresh(force = false)
     }
@@ -92,15 +95,7 @@ fun PdfShelfRoot(
                 openTitle = item.displayName
                 openUri = item.uri
             },
-            onRequestAccess = {
-                if (StorageAccess.needsRuntimePermission()) {
-                    permissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
-                } else {
-                    runCatching {
-                        context.startActivity(StorageAccess.allFilesSettingsIntent(context))
-                    }
-                }
-            },
+            onRequestAccess = { folderLauncher.launch(null) },
             onOpenDocument = {
                 openDocumentLauncher.launch(arrayOf("application/pdf"))
             },

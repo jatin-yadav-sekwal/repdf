@@ -3,16 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        PDFs are documents, not media. READ_MEDIA_* (API 33+) does not cover them, so a
-        document browser either needs SAF tree grants or all-files access. This build takes
-        the all-files route so that MediaStore observers give us files instantly.
+        No storage permissions on purpose. Play does not allow all-files access for a
+        document app, and READ_MEDIA_* does not cover PDFs, so the library is built from
+        Storage Access Framework folder grants (see scan/DocumentAccess.kt). This keeps the
+        permission list empty and the data-safety form trivial.
     -->
-    <uses-permission
-        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
-        tools:ignore="ScopedStorage" />
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
 
     <application
         android:name=".PdfShelfApp"
@@ -22,7 +17,6 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.PdfShelf">
 

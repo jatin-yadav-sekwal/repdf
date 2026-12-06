@@ -6,15 +6,21 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pdfshelf.scan.DocumentAccess
 
@@ -25,16 +31,23 @@ fun PdfShelfRoot(
 ) {
     val context = LocalContext.current
     val viewModel: LibraryViewModel = viewModel()
+    val setupComplete by viewModel.setupComplete.collectAsStateWithLifecycle()
 
     var openUri by rememberSaveable { mutableStateOf<String?>(null) }
     var openTitle by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // The Play-compliant way to read folders: the user picks one, we keep the grant.
+    // Bumped whenever the set of granted folders changes, so the setup screen re-reads them.
+    var folderRevision by remember { mutableIntStateOf(0) }
+    val grantedFolders = remember(folderRevision) { DocumentAccess.foldersDetailed(context) }
+
+    // The Play-compliant way to read folders: the user picks one, we keep the grant. The
+    // picker opens in Download, where most PDFs already are.
     val folderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
         if (uri != null) {
             DocumentAccess.add(context, uri)
+            folderRevision++
             viewModel.refresh(force = true)
         }
     }
@@ -58,6 +71,7 @@ fun PdfShelfRoot(
 
     // A folder grant can be revoked in system settings while we are backgrounded.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        folderRevision++
         viewModel.refresh(force = false)
     }
 
@@ -71,35 +85,53 @@ fun PdfShelfRoot(
     }
 
     val currentUri = openUri
-    if (currentUri != null) {
-        BackHandler {
-            openUri = null
-            viewModel.clearSearch()
+    when {
+        currentUri != null -> {
+            BackHandler {
+                openUri = null
+                viewModel.clearSearch()
+            }
+            ReaderScreen(
+                documentUri = Uri.parse(currentUri),
+                title = openTitle ?: "PDF",
+                onBack = {
+                    openUri = null
+                    viewModel.clearSearch()
+                },
+                onHome = {
+                    openUri = null
+                    viewModel.clearSearch()
+                },
+            )
         }
-        ReaderScreen(
-            documentUri = Uri.parse(currentUri),
-            title = openTitle ?: "PDF",
-            onBack = {
-                openUri = null
-                viewModel.clearSearch()
+
+        // First run: one screen, one decision. Picking nothing is allowed.
+        setupComplete == false -> LibrarySetupScreen(
+            folders = grantedFolders,
+            onAddFolder = { folderLauncher.launch(DocumentAccess.suggestedStart()) },
+            onRemoveFolder = { folder ->
+                DocumentAccess.remove(context, folder.uri)
+                folderRevision++
+                viewModel.refresh(force = true)
             },
-            onHome = {
-                openUri = null
-                viewModel.clearSearch()
-            },
+            onContinue = { viewModel.completeSetup() },
+            onSkip = { viewModel.completeSetup() },
         )
-    } else {
-        LibraryScreen(
+
+        setupComplete == true -> LibraryScreen(
             viewModel = viewModel,
             onOpen = { item ->
                 openTitle = item.displayName
                 openUri = item.uri
             },
-            onRequestAccess = { folderLauncher.launch(null) },
+            onRequestAccess = { folderLauncher.launch(DocumentAccess.suggestedStart()) },
             onOpenDocument = {
                 openDocumentLauncher.launch(arrayOf("application/pdf"))
             },
         )
+
+        // Stored flag not read yet: one frame, not worth a spinner.
+        else -> Box(Modifier.fillMaxSize())
     }
 }
 

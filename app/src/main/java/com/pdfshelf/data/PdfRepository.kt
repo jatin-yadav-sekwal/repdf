@@ -63,9 +63,11 @@ class PdfRepository(
      */
     suspend fun refresh(force: Boolean = false): SyncOutcome = withContext(Dispatchers.IO) {
         if (!DocumentAccess.hasFolders(context)) {
-            // Rows indexed through the removed all-files permission point at files this
-            // build can no longer read. Retire them instead of showing dead entries.
-            retireLegacyRows()
+            // With no grants left, nothing indexed from a folder is reachable, and rows from
+            // the removed all-files permission never were. Retire both rather than show
+            // entries that cannot be opened.
+            runCatching { dao.tombstoneSource(SOURCE_TREE) }
+            runCatching { dao.tombstoneSource(SOURCE_LEGACY_MEDIA) }
             return@withContext SyncOutcome.NoAccess
         }
 
@@ -183,14 +185,6 @@ class PdfRepository(
 
     suspend fun markOpened(uri: String) = withContext(Dispatchers.IO) {
         dao.markOpened(uri, System.currentTimeMillis())
-    }
-
-    /**
-     * The all-files permission is gone, so anything it indexed is unreadable. Tombstoning
-     * keeps the library honest: no row that cannot be opened, no crash on tap.
-     */
-    private suspend fun retireLegacyRows() {
-        runCatching { dao.tombstoneSource(SOURCE_LEGACY_MEDIA) }
     }
 
     /**

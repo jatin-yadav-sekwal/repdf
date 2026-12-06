@@ -12,7 +12,7 @@ submission blockers for **RePDF Scanner** (derived from RePDF 1.0.0).
 | 3 | `android:requestLegacyExternalStorage="true"` — ignored on API 30+, misleading on review | Removed |
 | 4 | Library indexed the whole device through MediaStore, which only worked because of #1 | Replaced with Storage Access Framework folder grants (`scan/DocumentAccess.kt`, `scan/SafScanner.kt`) |
 | 5 | On launch, the app demanded "Grant full access" via a settings deep link | Now asks the user to pick a folder (`ACTION_OPEN_DOCUMENT_TREE`) |
-| 6 | Rows indexed under the old permission become unreadable after the change | Auto-retired on first refresh (`PdfRepository.retireLegacyRows`) |
+| 6 | Rows indexed under the old permission become unreadable after the change | Auto-retired on refresh: `PdfRepository.refresh` tombstones `SOURCE_TREE` rows when no grants remain, and always tombstones `SOURCE_LEGACY_MEDIA` |
 
 ## Verified
 

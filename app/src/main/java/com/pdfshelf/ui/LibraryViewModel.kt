@@ -40,6 +40,11 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     val settings: StateFlow<LibrarySettings> = prefs.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibrarySettings())
 
+    /** null until the stored flag has been read, so setup never flashes on a returning user. */
+    val setupComplete: StateFlow<Boolean?> = prefs.setupComplete
+        .map { it as Boolean? }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val folders: StateFlow<List<String>> = repository.folders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -73,10 +78,11 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     fun refresh(force: Boolean = false, announce: Boolean = true) {
         viewModelScope.launch {
             _accessGranted.value = DocumentAccess.hasFolders(getApplication())
-            if (!_accessGranted.value) return@launch
 
             _syncing.value = true
             try {
+                // Run even with no grants: the repository retires rows from removed folders
+                // and from the old all-files indexer, which would otherwise stay on screen.
                 val outcome = repository.refresh(force)
                 if (announce && outcome is SyncOutcome.Synced && outcome.added > 0) {
                     _notice.value = formatCount(outcome.added, "new PDF") + " found"
@@ -99,6 +105,18 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun setFolderFilter(folderHint: String?) {
         folder.value = folderHint
+    }
+
+    /** Revokes one folder grant; the forced refresh tombstones the rows it indexed. */
+    fun removeFolder(name: String) {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            DocumentAccess.foldersDetailed(context)
+                .firstOrNull { it.name == name }
+                ?.let { DocumentAccess.remove(context, it.uri) }
+            if (folder.value == name) folder.value = null
+            refresh(force = true, announce = false)
+        }
     }
 
     fun setSortKey(key: SortKey) {
@@ -160,5 +178,13 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun dismissNotice() {
         _notice.value = null
+    }
+
+    /** "Continue" or "Skip" on the first-run folder screen. */
+    fun completeSetup() {
+        viewModelScope.launch {
+            prefs.markSetupComplete()
+            refresh(force = true, announce = false)
+        }
     }
 }

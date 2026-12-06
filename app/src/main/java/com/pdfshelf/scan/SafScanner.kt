@@ -20,7 +20,7 @@ class SafScanner(private val context: Context) {
     suspend fun scan(): List<ScannedPdf> = withContext(Dispatchers.IO) {
         val found = ArrayList<ScannedPdf>()
         for (tree in DocumentAccess.folders(context)) {
-            val label = treeLabel(tree)
+            val label = DocumentAccess.label(context, tree)
             val root = DocumentsContract.buildChildDocumentsUriUsingTree(
                 tree,
                 DocumentsContract.getTreeDocumentId(tree),
@@ -82,23 +82,6 @@ class SafScanner(private val context: Context) {
             }
         }
     }
-
-    /** Last path segment of the granted folder, as the user sees it in the picker. */
-    private fun treeLabel(tree: Uri): String = runCatching {
-        val document = DocumentsContract.buildDocumentUriUsingTree(
-            tree,
-            DocumentsContract.getTreeDocumentId(tree),
-        )
-        context.contentResolver.query(
-            document,
-            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
-    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Folder"
 
     private companion object {
         const val PDF_MIME = "application/pdf"

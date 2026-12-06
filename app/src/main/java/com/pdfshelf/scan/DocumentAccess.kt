@@ -18,7 +18,10 @@ object DocumentAccess {
 
     private const val READ = Intent.FLAG_GRANT_READ_URI_PERMISSION
 
-    /** Persisted folder grants, newest last. Single-document grants are not folders. */
+    /** A folder the user granted, with the name they will recognise from the picker. */
+    data class Folder(val uri: Uri, val name: String)
+
+    /** Persisted folder grants. Single-document grants are not folders. */
     fun folders(context: Context): List<Uri> =
         context.contentResolver.persistedUriPermissions
             .asSequence()
@@ -26,6 +29,9 @@ object DocumentAccess {
             .map { it.uri }
             .distinct()
             .toList()
+
+    fun foldersDetailed(context: Context): List<Folder> =
+        folders(context).map { Folder(it, label(context, it)) }
 
     fun hasFolders(context: Context): Boolean = folders(context).isNotEmpty()
 
@@ -40,4 +46,33 @@ object DocumentAccess {
             context.contentResolver.releasePersistableUriPermission(uri, READ)
         }
     }
+
+    /** Display name of the granted folder, as shown in the system picker. */
+    fun label(context: Context, tree: Uri): String = runCatching {
+        val document = DocumentsContract.buildDocumentUriUsingTree(
+            tree,
+            DocumentsContract.getTreeDocumentId(tree),
+        )
+        context.contentResolver.query(
+            document,
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Folder"
+
+    /**
+     * Where the system picker should open. Download itself cannot be granted (Android 11+
+     * blocks it), and opening there just shows a red "can't use this folder" banner, so the
+     * picker starts in Documents and the copy tells people Download needs a subfolder.
+     */
+    fun suggestedStart(): Uri? = runCatching {
+        DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:Documents",
+        )
+    }.getOrNull()
 }

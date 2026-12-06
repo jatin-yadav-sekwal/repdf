@@ -2,6 +2,7 @@ package com.pdfshelf.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -22,6 +23,7 @@ class LibraryPrefs(private val context: Context) {
         val SORT = stringPreferencesKey("sort_key")
         val VIEW = stringPreferencesKey("view_mode")
         val LAST_SYNC = longPreferencesKey("last_sync_at")
+        val ONBOARDED = booleanPreferencesKey("setup_complete")
     }
 
     val settings: Flow<LibrarySettings> = context.dataStore.data.map { prefs ->
@@ -49,5 +51,12 @@ class LibraryPrefs(private val context: Context) {
 
     suspend fun markSynced() {
         context.dataStore.edit { it[Keys.LAST_SYNC] = System.currentTimeMillis() }
+    }
+
+    /** False until the user has either picked a folder or explicitly skipped setup. */
+    val setupComplete: Flow<Boolean> = context.dataStore.data.map { it[Keys.ONBOARDED] ?: false }
+
+    suspend fun markSetupComplete() {
+        context.dataStore.edit { it[Keys.ONBOARDED] = true }
     }
 }

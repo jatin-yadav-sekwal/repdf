@@ -32,11 +32,12 @@ and you cannot watch it with a `ContentObserver` — only re-walk on resume.
 visibility, real `ContentObserver`s, instant detection. Downside: Play policy
 declaration required and PDF viewers are frequently rejected.
 
-**Decision: ship both, in this order.**
-1. MVP / side-load: `MANAGE_EXTERNAL_STORAGE`. Fastest to build, best UX, no
-   SAF latency. Fine for personal use and F-Droid-style distribution.
-2. Play release: flip the default to SAF tree grants, keep all-files as an
-   opt-in "advanced" toggle for users who grant it from Settings.
+**Decision (shipped): SAF folder grants only.**
+The app asks for folders on first run (`ACTION_OPEN_DOCUMENT_TREE`), persists each
+grant, and re-walks the granted trees on resume, pull-to-refresh and the 6-hour
+worker. All-files access was removed for Play compliance (`PLAY-COMPLIANCE.md`);
+the source layer is kept behind one interface so an all-files build remains a
+config change, not a rewrite.
 
 Keep the source layer behind one interface so this is a config change, not a rewrite:
 
@@ -53,6 +54,11 @@ interface PdfSource {
 ---
 
 ## 2. "Rescan everything on launch" → replace with incremental sync
+
+> Note: the shipped SAF-only build cannot use (a) or (b) — SAF exposes neither a
+> generation counter nor a `ContentObserver`. It re-walks the granted trees on
+> resume, pull-to-refresh and the 6-hour worker. The patterns below still describe
+> the MediaStore path and any future source that can report changes.
 
 Full rescan on every cold start is the wrong model: it burns 1–4 s of IO, delays
 first paint, and causes visible reordering. Three better patterns, stacked:
@@ -283,9 +289,9 @@ Scaffold in this repo (`com.pdfshelf`, "PDF Shelf"): Kotlin + Compose + Room, no
 
 | Area | State |
 |---|---|
-| Storage access | `MANAGE_EXTERNAL_STORAGE` request flow + "no access" panel |
-| Index | `MediaStoreScanner` (generation counter) → Room; tombstones for removals |
-| Live updates | `ContentObserver` on `MediaStore.Files`, 700 ms debounce, snackbar "N new PDFs found" |
+| Storage access | SAF folder grants (`ACTION_OPEN_DOCUMENT_TREE`), first-run folder screen, add/remove folder in the library; no storage permissions |
+| Index | `SafScanner` walks the granted trees into Room; tombstones for removals and revoked grants |
+| Live updates | Re-walk on resume and pull-to-refresh (SAF has no `ContentObserver`), snackbar "N new PDFs found" |
 | Safety net | 6-hour `PeriodicWorkRequest` |
 | Covers | `PdfRenderer` cache, content-keyed, self-healing on edits |
 | Library | adaptive grid / list, 6 sort keys persisted in DataStore, search, folder chips, multi-select (favourite / share / delete), pull-to-refresh |

@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,6 +103,7 @@ fun LibraryScreen(
     var sortMenuOpen by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingDelete by remember { mutableStateOf(false) }
+    var pendingFolderRemoval by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val focusRequester = remember { FocusRequester() }
     val context = LocalContext.current
@@ -337,6 +339,13 @@ fun LibraryScreen(
                                 label = name,
                                 selected = folder == name,
                                 onClick = { viewModel.setFolderFilter(name) },
+                                // Removing is only offered once the folder is picked, so an
+                                // accidental tap on an unselected chip cannot revoke anything.
+                                onRemove = if (folder == name) {
+                                    { pendingFolderRemoval = name }
+                                } else {
+                                    null
+                                },
                             )
                         }
                         item {
@@ -366,7 +375,7 @@ fun LibraryScreen(
             when {
                 !accessGranted && items.isEmpty() -> InfoPanel(
                     title = "Add a folder",
-                    body = "Choose the folder your PDFs live in — Download, Documents, or anywhere else. The app only ever reads the folders you pick.",
+                    body = "Choose a folder with your documents — Documents, or a folder inside Download. Android does not allow picking Download itself.",
                     actionLabel = "Choose folder",
                     onAction = onRequestAccess,
                     secondaryActionLabel = "Open a PDF directly",
@@ -486,6 +495,32 @@ fun LibraryScreen(
         }
     }
 
+    pendingFolderRemoval?.let { name ->
+        AlertDialog(
+            onDismissRequest = { pendingFolderRemoval = null },
+            title = { Text("Remove \"$name\"?") },
+            text = {
+                Text(
+                    "Its PDFs stay on your device. They just stop appearing in this app " +
+                        "until you add the folder again.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.removeFolder(name)
+                        pendingFolderRemoval = null
+                    },
+                ) {
+                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFolderRemoval = null }) { Text("Cancel") }
+            },
+        )
+    }
+
     if (pendingDelete) {
         AlertDialog(
             onDismissRequest = { pendingDelete = false },
@@ -592,11 +627,32 @@ private fun SortMenu(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FolderChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun FolderChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onRemove: (() -> Unit)? = null,
+) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+        trailingIcon = onRemove?.let { remove ->
+            {
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clickable(onClick = remove),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = "Remove $label folder",
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        },
         shape = MaterialTheme.shapes.small,
     )
 }
